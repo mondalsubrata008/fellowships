@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fellowships.drsubrata.com/sitemap.xml
