@@ -1,4 +1,4 @@
-import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=1";
+import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=2";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Only ever link to secure web addresses.
