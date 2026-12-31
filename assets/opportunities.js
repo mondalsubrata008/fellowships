@@ -1,4 +1,4 @@
-import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=2";
+import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=3";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Only ever link to secure web addresses.
@@ -89,6 +89,8 @@ let tab = "all";
 function render() {
   const f = { nat: $("#f-nat").value, phd: $("#f-phd").value, dest: $("#f-dest").value, field: $("#f-field").value };
   const hit = ITEMS.map((x) => ({ x, s: status(x), why: fit(x, f) })).filter((r) => r.why).sort((a, b) => key(a.x, a.s) - key(b.x, b.s));
+  const key4 = Object.values(f).join("|");
+  if (key4 !== scan.key) { scan.key = key4; scan(f); }
   const by = (g) => hit.filter((r) => r.s === g);
   const more = MORE.filter((x) => new Date(x.until + "T23:59:59Z") > now() && (!f.dest || x.dest.includes(f.dest)) && (!f.field || x.field.includes(f.field)));
   if (tab !== "all" && !(tab === "more" ? more : by(tab)).length) tab = "all";
@@ -101,6 +103,60 @@ function render() {
   $("#op-list").innerHTML = (tab === "more" ? "" : hit.length ? GROUPS.filter((g) => (tab === "all" || tab === g[0]) && by(g[0]).length)
     .map((g) => '<section class="op-sec" aria-labelledby="g-' + g[0] + '"><div class="op-head"><h2 id="g-' + g[0] + '">' + g[1] + "</h2><p>" + g[2] + "</p></div>" + by(g[0]).map((r) => card(r.x, r.s, r.why)).join("") + "</section>").join("")
     : '<p class="state">Nothing on the list matches all of these. Try clearing one of the filters.</p>') + extra;
+}
+// Deadline scanner: one bar for each day in the next 12 months that has a closing date.
+const SPAN = 365, pos = (n) => (n / SPAN) * 100;
+let days = [], at = -1;
+function scan(f) {
+  const map = new Map();
+  let all = 0, hits = 0;
+  ITEMS.forEach((x) => {
+    const n = x.closes && !x.approx && !["rolling", "expected", "closed"].includes(status(x)) ? daysTo(x.closes, x.tz) : -1;
+    if (n < 0 || n > SPAN) return;
+    if (!map.has(n)) map.set(n, { n, date: show(x.closes, x.tz, true), items: [] });
+    all++;
+    if (fit(x, f)) { map.get(n).items.push(x); hits++; }
+    map.get(n).total = (map.get(n).total || 0) + 1;
+  });
+  days = [...map.values()].sort((a, b) => a.n - b.n);
+  const track = $("#scan-track");
+  track.textContent = "";
+  days.forEach((d) => {
+    d.el = document.createElement("i");
+    d.el.className = "n" + Math.min(d.items.length || d.total, 4) + (d.items.length ? "" : " off");
+    d.el.style.left = pos(d.n) + "%";
+    track.appendChild(d.el);
+  });
+  days = days.filter((d) => d.items.length);
+  const beam = document.createElement("span");
+  beam.className = "scan-beam"; beam.id = "scan-beam"; beam.hidden = !days.length;
+  if (scan.left) beam.style.left = scan.left;
+  track.appendChild(beam);
+  track.setAttribute("aria-valuemin", 1); track.setAttribute("aria-valuemax", Math.max(days.length, 1));
+  $("#scan-count").innerHTML = "<strong>" + (hits < all ? hits + " of " + plural(all, "deadline") : plural(all, "deadline")) + "</strong> in the next 12 months" + (hits < all ? " match your filters" : "");
+  at = -1;
+  if (days.length) { beam.getBoundingClientRect(); read(0, true); }
+  else { $("#scan-read").textContent = "No deadline matches these filters. Calls without a closing date are in the list below."; track.setAttribute("aria-valuenow", 1); track.setAttribute("aria-valuetext", "No matching deadlines"); }
+}
+function read(i, move) {
+  if (i === at || !days[i]) return;
+  if (days[at]) days[at].el.classList.remove("on");
+  at = i;
+  const d = days[i], track = $("#scan-track"), beam = $("#scan-beam");
+  d.el.classList.add("on");
+  beam.classList.toggle("move", !!move);
+  beam.style.left = scan.left = pos(d.n) + "%";
+  track.setAttribute("aria-valuenow", i + 1);
+  track.setAttribute("aria-valuetext", d.date + ": " + d.items.map((x) => x.name).join(", "));
+  $("#scan-read").innerHTML = "<b>" + esc(d.date) + "</b>" + d.items.map((x) => '<a href="#' + x.id + '">' + esc(x.name) + "</a>").join(" ");
+}
+function months() {
+  const t = now(), out = [];
+  for (let m = 1; m <= 12; m++) {
+    const d = new Date(t.getFullYear(), t.getMonth() + m, 1), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / DAY);
+    if (pos(n) < 96) out.push([n, new Intl.DateTimeFormat("en-GB", { month: "short" }).format(d).slice(0, 3)]);
+  }
+  out.forEach(([n, w]) => { const s = document.createElement("span"); s.textContent = w; s.style.left = pos(n) + "%"; $("#scan-months").appendChild(s); });
 }
 function ics(x) {
   const s = status(x), open = s === "next" && !x.openUnknown, iso = open ? x.opens : x.closes || x.opens;
@@ -125,15 +181,38 @@ $("#op-form").addEventListener("submit", (e) => e.preventDefault());
 $("#op-reset").addEventListener("click", () => { $("#op-form").reset(); tab = "all"; render(); });
 $("#op-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.tab; render(); const n = $('#op-tabs [data-tab="' + tab + '"]'); if (n) n.focus(); });
 $("#op-list").addEventListener("click", (e) => { const b = e.target.closest(".op-cal"); if (b) ics(ITEMS.find((x) => x.id === b.dataset.id)); });
+months();
 render();
-const jump = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView(); };
+const jump = (id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  document.querySelectorAll(".found").forEach((n) => n.classList.remove("found"));
+  if (el.classList.contains("op-row")) el.classList.add("found");
+  el.scrollIntoView();
+};
 if (ITEMS.some((x) => "#" + x.id === location.hash)) jump(location.hash.slice(1));
-$("#op-about").addEventListener("click", (e) => {
+const go = (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
   e.preventDefault();
   const id = a.getAttribute("href").slice(1);
-  if (!document.getElementById(id)) { $("#op-form").reset(); tab = "all"; render(); }
+  if (!document.getElementById(id)) { tab = "all"; render(); }
+  if (!document.getElementById(id)) { $("#op-form").reset(); render(); }
   history.replaceState(null, "", "#" + id); jump(id);
+};
+$("#op-about").addEventListener("click", go);
+$("#scan-read").addEventListener("click", go);
+const track = $("#scan-track");
+const point = (e) => {
+  if (!days.length) return;
+  const r = track.getBoundingClientRect(), n = ((e.clientX - r.left) / r.width) * SPAN;
+  read(days.reduce((b, d, i) => (Math.abs(d.n - n) < Math.abs(days[b].n - n) ? i : b), 0));
+};
+track.addEventListener("pointerdown", (e) => { track.setPointerCapture(e.pointerId); point(e); });
+track.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "touch") point(e); });
+track.addEventListener("keydown", (e) => {
+  const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: days.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault(); read(Math.max(0, Math.min(days.length - 1, to)));
 });
 $("#yr").textContent = now().getFullYear();
