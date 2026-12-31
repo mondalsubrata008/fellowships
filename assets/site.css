@@ -1,5 +1,5 @@
 /* Fellowship Scanner
-   White page, navy type, teal for actions, the active item and what the scanner has found. */
+   White page, navy type, teal for actions and the active item. */
 :root{
   color-scheme:light;
   --page:#ffffff; --navy:#10284a; --navy-soft:#4a5f7d; --line:#d6e0ea; --mist:#f1f5f9;
@@ -43,29 +43,10 @@ button,select{font-family:inherit}
 
 /* Opening */
 .lead{font-size:1.1rem;color:var(--navy-soft);margin:14px 0 24px}
-.op-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.op-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
 .op-form label{display:block;font-size:.92rem;font-weight:600}
 .op-form select{display:block;width:100%;margin-top:5px;padding:10px 34px 10px 12px;border:1px solid #8496ad;border-radius:var(--r);font-size:1rem;line-height:1.4;color:var(--navy);background-color:var(--page);-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--teal) 50%),linear-gradient(-45deg,transparent 50%,var(--teal) 50%);background-size:6px 6px;background-position:right 19px center,right 13px center;background-repeat:no-repeat;text-overflow:ellipsis}
 .op-form select:hover{border-color:var(--teal)}
-
-/* The scanner: one bar for each day with a deadline */
-.scan{min-height:290px;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 12px}
-.scan-top{display:flex;justify-content:space-between;align-items:baseline;gap:2px 24px;flex-wrap:wrap;font-size:.95rem;margin:0 0 14px}
-.scan-top p{margin:0}
-.scan-top strong{font-weight:600}
-.scan-key{color:var(--navy-soft)}
-.scan-track{position:relative;height:72px;cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none;border-bottom:1px solid #8496ad}
-.scan-track i{position:absolute;bottom:0;width:2px;margin-left:-1px;background:var(--navy);height:46%}
-.scan-track .n2{height:64%}.scan-track .n3{height:82%}.scan-track .n4{height:100%}
-.scan-track .off{opacity:.16}
-.scan-track .on{background:var(--teal);opacity:1}
-.scan-beam{position:absolute;top:-6px;bottom:-1px;width:22px;margin-left:-11px;background:rgba(18,160,151,.18);pointer-events:none}
-.scan-beam::after{content:"";position:absolute;inset:0 10px;background:#12a097}
-.scan-months{position:relative;height:24px;font-size:.82rem;color:var(--navy-soft)}
-.scan-months span{position:absolute;top:4px}
-.scan-read{margin:8px 0 0;min-height:4.8em}
-.scan-read b{display:block;font-weight:600;margin-right:14px}
-.scan-read a{margin-right:16px}
 
 /* Cards */
 #list,#op-about{scroll-margin-top:106px}
@@ -130,10 +111,6 @@ button,select{font-family:inherit}
 @media(min-width:700px){
   :root{--gutter:max(32px,calc((100vw - 1320px)/2))}
   .op-form{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .scan{min-height:214px}
-  .scan-track i{width:3px}
-  .scan-read{min-height:3.2em}
-  .scan-read b{display:inline}
   .op-qa{columns:2;column-gap:52px}
   .op-more li{grid-template-columns:minmax(0,1fr) 270px 60px}
   .op-more li div{grid-column:auto}
@@ -147,6 +124,5 @@ button,select{font-family:inherit}
   .op-row{scroll-margin-top:78px}
   #list,#op-about{scroll-margin-top:60px}
 }
-@media (prefers-reduced-motion:no-preference){.scan-beam.move{transition:left .45s cubic-bezier(.3,.7,.2,1)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .top{padding:11px var(--gutter);border-bottom:1px solid var(--line)}
