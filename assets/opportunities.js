@@ -1,4 +1,4 @@
-import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=3";
+import { ITEMS, MORE, CHECKED } from "./opportunities-data.js?v=5";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Only ever link to secure web addresses.
@@ -69,16 +69,17 @@ function tile(x, s) {
   else { const n = daysTo(x.closes, x.tz); [lab, big, small] = [x.closeWord || "closes", show(x.closes, x.tz), n < 1 ? "last day" : plural(n, "day") + " left"]; }
   return '<div class="op-date ' + s + '"><span>' + esc(lab) + '</span><b' + (big.length > 9 ? ' class="long"' : "") + ">" + esc(big) + "</b>" + (small ? "<span>" + esc(small) + "</span>" : "") + "</div>";
 }
+const fact = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
 function card(x, s, why) {
   const lines = [];
-  if (s === "next" && x.closes && !x.openUnknown) lines.push((x.closeWord ? "Start your application by " : "Closes ") + show(x.closes, x.tz, true) + ".");
   if (x.last) lines.push(x.last);
   if (x.note) lines.push(x.note);
   if (x.conf && s !== "closed") lines.push(x.conf);
   const cal = !x.rolling && !x.expected && !x.approx && s !== "closed" ? '<button type="button" class="op-cal" data-id="' + x.id + '">Add to calendar</button>' : "";
-  return '<article class="op-row" id="' + x.id + '">' + tile(x, s) + '<div class="op-main"><h3>' + esc(x.name) + '</h3><p class="op-org">' + esc(x.org + " · " + x.place) + "</p><p>" + esc(x.text) + "</p>" +
-    (x.money ? '<p class="op-money"><strong>Funding:</strong> ' + esc(x.money) + "</p>" : "") +
-    '<ul class="op-tags">' + x.tags.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>" +
+  return '<article class="op-row" id="' + x.id + '">' + tile(x, s) + '<div class="op-main"><h3>' + esc(x.name) + '</h3><p>' + esc(x.text) + '</p><dl class="op-facts">' + fact("Funder", esc(x.org)) + fact("Location", esc(x.place)) +
+    (s === "next" && x.closes && !x.openUnknown ? fact(x.closeWord ? "Start by" : "Closes", esc(show(x.closes, x.tz, true))) : "") +
+    (x.money ? fact("Funding", esc(x.money)) : "") +
+    fact("Key facts", "<ul>" + x.tags.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>") + "</dl>" +
     (why.length ? '<p class="op-why"><strong>For you:</strong> ' + esc(why.join(" ")) + "</p>" : "") +
     (lines.length ? '<p class="op-note">' + esc(lines.join(" ")) + "</p>" : "") +
     '</div><div class="op-act"><a class="btn" href="' + link(x.url) + '" target="_blank" rel="noopener" aria-label="Official page: ' + esc(x.name) + '">Official page</a>' + cal + "</div></article>";
@@ -94,7 +95,7 @@ function render() {
   const by = (g) => hit.filter((r) => r.s === g);
   const more = MORE.filter((x) => new Date(x.until + "T23:59:59Z") > now() && (!f.dest || x.dest.includes(f.dest)) && (!f.field || x.field.includes(f.field)));
   if (tab !== "all" && !(tab === "more" ? more : by(tab)).length) tab = "all";
-  $("#op-tabs").innerHTML = [["all", "All", hit.length]].concat(GROUPS.map((g) => [g[0], g[1], by(g[0]).length]), [["more", "Not confirmed yet", more.length]]).filter((t) => t[2] || t[0] === "all")
+  $("#op-tabs").innerHTML = [["all", "All calls", hit.length]].concat(GROUPS.map((g) => [g[0], g[1], by(g[0]).length]), [["more", "Not confirmed yet", more.length]]).filter((t) => t[2] || t[0] === "all")
     .map((t) => '<button type="button" data-tab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + " <i>" + t[2] + "</i></button>").join("");
   const active = Object.values(f).some(Boolean);
   $("#op-count").textContent = active ? plural(hit.length, "match").replace("matchs", "matches") + " out of " + ITEMS.length : plural(hit.length, "programme");
